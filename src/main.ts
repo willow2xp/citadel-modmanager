@@ -244,7 +244,7 @@ function createStatusBarItem(
     p.dataset.status = "warning";
     p.textContent = warnMsg;
 
-    img.src = "./assets/warn.svg";
+    img.src = "/icons/warn.svg";
     img.alt = "warn";
   } else if (exists) {
     // p options
@@ -252,7 +252,7 @@ function createStatusBarItem(
     p.textContent = successMsg;
 
     // img options
-    img.src = "./assets/check.svg";
+    img.src = "/icons/check.svg";
     img.alt = "success";
   } else {
     // p options
