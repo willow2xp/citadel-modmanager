@@ -24,24 +24,3 @@ pub fn check_valid_deadlock_game_path(path: &str) -> bool {
 
     true
 }
-
-// simple config file check
-#[tauri::command]
-pub fn check_config_exists() -> bool {
-    let mut found = false;
-    const CONFIG_LOCATIONS: [&str; 3] = [
-        "$HOME/.config/citadel_modmanager/config.toml",
-        "$HOME/.citadel_modmanager/config.toml",
-        "/etc/citadel_modmanager/config.toml",
-    ];
-
-    for path in CONFIG_LOCATIONS {
-        found = check_path_exists(path);
-
-        if found {
-            return found;
-        };
-    }
-
-    found
-}

@@ -299,7 +299,11 @@ async function updateStatusBar(): Promise<void> {
   const gamePathValid = await statusBarGamePath();
   const modsEnabled = await statusBarModsEnabled();
 
-  statusBar.replaceChildren(gamePathValid, modsEnabled);
+  const messageLog = document.createElement("p") as HTMLParagraphElement;
+  messageLog.hidden = true;
+  messageLog.id = "message-log";
+
+  statusBar.replaceChildren(gamePathValid, modsEnabled, messageLog);
 }
 
 // on page load
