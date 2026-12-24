@@ -1,39 +1,39 @@
-# WARNING THIS PROJECT IS IN ACTIVE DEVELOPMENT AND DOES NOT EVEN WORK AT THE TIME OF WRITING THIS
+# WARNING: THIS PROJECT IS IN ACTIVE DEVELOPMENT AND DOES NOT WORK AT THE TIME OF WRITING THIS
 
 ## Citadel Modmanager
 
-Citadel Modmanager is an extremely simple, and easy to use modmanager for Deadlock!
+Citadel Modmanager is an extremely simple and easy to use modmanager for Deadlock!
 
-It's deliberately less featured than other big modmanagers I.E Deadlock Modmanager, Grimoire, etc...
+It's deliberately less featured than other well-known modmanagers I.E Deadlock Modmanager, Grimoire, etc.
 
-### small feature-set
+### Small Feature-set
 
-- Fetch and download mods from gamebana, or your own custom url.
+- Fetch and download mods from gamebana, or use your own custom url.
 - Enable or disable downloaded mods.
-- Enable or disable mod loading.
+- Enable or disable mod-loading.
 
-And thats it, You don't need much else!
+And thats it— you don't need much else!
 
-## Build info
+## Build from source
 
 Citadel Modmanager is built using rust for the backend, and tauri (html,css,js) for the front end!
 
-## The following deps are required
+### The Following Deps Are Required
 
 ## Linux
 
-### Tauri deps
+### Tauri Deps
 
 ```bash
 sudo dnf check-update
 sudo dnf install webkit2gtk4.1-devel \
-  openssl-devel \
-  curl \
-  wget \
-  file \
-  libappindicator-gtk3-devel \
-  librsvg2-devel \
-  libxdo-devel
+ openssl-devel \
+ curl \
+ wget \
+ file \
+ libappindicator-gtk3-devel \
+ librsvg2-devel \
+ libxdo-devel
 sudo dnf group install "c-development"
 ```
 
@@ -49,4 +49,4 @@ curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
 sudo dnf install node
 ```
 
-See [Tauri docs](https://v2.tauri.app/start/prerequisites/#linux) for distro specific commands.
+See Tauri docs for distro specific commands.
