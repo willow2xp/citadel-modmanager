@@ -126,7 +126,7 @@ async function toggleMods(): Promise<void> {
     }
   } else {
     const res = invoke<boolean>("try_disable_mods", {
-      path: await store.get("gamePath"),
+      path: await store.get<string>("gamePath"),
     });
     await store.set("modsEnabled", res);
 
@@ -146,6 +146,21 @@ async function setupSettingsMenu(): Promise<void> {
   }
 
   toggleModsBtn.addEventListener("change", async () => {
+    const wanted = toggleModsBtn.checked;
+    toggleModsBtn.disabled = false;
+
+    if (!(await store.get<boolean>("validGamePath"))) {
+      toggleModsBtn.checked = !wanted;
+      toggleModsBtn.disabled = false;
+      updateMessageLog(
+        "Invalid game path, refusing to toggle mods.",
+        "warning",
+      );
+      return;
+    }
+
+    toggleModsBtn.checked = wanted;
+    toggleModsBtn.disabled = false;
     toggleMods();
   });
 
