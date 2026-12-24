@@ -274,7 +274,7 @@ async function statusBarModsEnabled(): Promise<HTMLElement> {
       true,
       "",
       "",
-      "Unkown mod status!",
+      "Unknown mod status!",
       true,
     );
   }
