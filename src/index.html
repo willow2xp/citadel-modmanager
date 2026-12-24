@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./main.ts"></script>
+  </head>
+  <body>
+    <!-- Templates-->
+    <template id="path-input-template">
+      <div class="game-path-input">
+        <input type="text" placeholder="Deadlock game path" />
+
+        <button class="file-picker-button" type="button">
+          <img
+            src="./assets/folder.svg"
+            alt="Choose folder"
+            width="24"
+            height="24"
+          />
+        </button>
+      </div>
+    </template>
+
+    <template id="mod-card-template">
+      <div class="mod-card">
+        <img src="temp" alt="Mod Preview" />
+        <h3>temp</h3>
+        <p>temp</p>
+      </div>
+    </template>
+    <!-- Templates-->
+
+    <div class="container">
+      <div class="main-container">
+        <div class="sidebar" id="sidebar">
+          <button id="search-mods" type="button">
+            <img
+              src="./assets/search.svg"
+              alt="Search mods"
+              width="24"
+              height="24"
+            />
+          </button>
+          <button id="installed-mods" type="button">
+            <img
+              src="./assets/library.svg"
+              alt="Installed mods"
+              width="24"
+              height="24"
+            />
+          </button>
+          <button id="settings" type="button">
+            <img
+              src="./assets/settings.svg"
+              alt="Settings"
+              width="24"
+              height="24"
+            />
+          </button>
+        </div>
+
+        <div class="content" id="content">
+          <div class="search-view" id="search-view" hidden>
+            <form class="search-bar" id="search-form">
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Search mods..."
+                autocomplete="off"
+              />
+              <button type="submit">Search</button>
+            </form>
+          </div>
+
+          <div class="settings-view" id="settings-view" hidden>
+            <div id="settings-view-toggle-mods">
+              <label class="switch">
+                <input type="checkbox" id="toggle-mods" />
+                <span class="slider"></span>
+                <span class="siwtch-label">Toggle on / off mods</span>
+              </label>
+            </div>
+
+            <div id="settings-view-toggle-theme">
+              <label class="switch">
+                <input type="checkbox" id="toggle-theme" />
+                <span class="slider"></span>
+                <span class="siwtch-label">Dark theme</span>
+              </label>
+            </div>
+
+            <div id="settings-view-game-input">
+              <label for="settings-view-game-input-path"
+                >Deadlock game path</label
+              >
+            </div>
+          </div>
+        </div>
+
+        <dialog id="first-run-modal" aria-label="First run" hidden>
+          <h1>First run setup</h1>
+          <p>Enter your Deadlock game path to continue</p>
+          <div id="first-run-path-input"></div>
+        </dialog>
+      </div>
+
+      <div class="status-bar" id="status-bar"></div>
+    </div>
+  </body>
+</html>
