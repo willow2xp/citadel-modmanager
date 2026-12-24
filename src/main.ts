@@ -260,7 +260,7 @@ function createStatusBarItem(
     p.textContent = errorMsg;
 
     // img options
-    img.src = "./assets/error.svg";
+    img.src = "/icons/error.svg";
     img.alt = "error";
   }
 
