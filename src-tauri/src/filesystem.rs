@@ -1,29 +1,6 @@
 use crate::util::expand_home;
 use std::fs;
 
-// #[tauri::command]
-// pub fn create_proj_dirs() -> Result<(), String> {
-//     const PROJ_DIRS: [&str; 2] = [
-//         "$HOME/.local/share/citadel_modmanager",
-//         "$HOME/.config/citadel_modmanager",
-//     ];
-
-//     for path in PROJ_DIRS {
-//         let create_me = match expand_home(path) {
-//             Some(s) => &s.clone(),
-//             None => path,
-//         };
-
-//         match fs::create_dir_all(create_me) {
-//             Ok(_) => {}
-//             Err(e) => {
-//                 return Err(e.to_string());
-//             }
-//         }
-//     }
-//     Ok(())
-// }
-
 #[tauri::command]
 pub fn check_path_exists(path: &str) -> bool {
     let check_me = match expand_home(path) {
