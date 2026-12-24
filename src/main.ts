@@ -22,6 +22,14 @@ const sidebar = getElement("sidebar");
 const themeChoice = getElement<HTMLInputElement>("toggle-theme");
 const statusBar = getElement("status-bar");
 const toggleModsBtn = getElement<HTMLInputElement>("toggle-mods");
+const messageLog = document.createElement("p") as HTMLParagraphElement;
+messageLog.id = "message-log";
+messageLog.classList.add("status-bar-item");
+
+function updateMessageLog(msg: string, logLevel: string): void {
+  messageLog.textContent = msg;
+  messageLog.dataset.status = logLevel;
+}
 
 // set the theme in localstorage and document
 async function setTheme(theme: string): Promise<void> {
@@ -104,26 +112,27 @@ async function setupFirstRun(): Promise<void> {
 
 async function toggleMods(): Promise<void> {
   const enabled = toggleModsBtn.checked;
-  await store.set("modsEnabled", enabled);
 
   // button is on
   if (enabled) {
-    const res = invoke<boolean>("try_enable_mods", {
-      path: await store.get("gamePath"),
+    const res = await invoke<boolean>("try_enable_mods", {
+      path: "fake",
     });
+    await store.set("modsEnabled", res);
 
     if (!res) {
       toggleModsBtn.checked = false;
-      console.log("failed to enable mods");
+      updateMessageLog("Failed to enable mods", "error");
     }
   } else {
     const res = invoke<boolean>("try_disable_mods", {
       path: await store.get("gamePath"),
     });
+    await store.set("modsEnabled", res);
 
     if (!res) {
       toggleModsBtn.checked = true;
-      console.log("failed to disable mods");
+      updateMessageLog("Failed to disable mods", "error");
     }
   }
   updateStatusBar();
@@ -132,7 +141,7 @@ async function toggleMods(): Promise<void> {
 // setup settings menu
 async function setupSettingsMenu(): Promise<void> {
   // mods enabled
-  if (await store.get("modsEnabled")) {
+  if ((await store.get("modsEnabled")) as boolean) {
     toggleModsBtn.checked = true;
   }
 
@@ -299,10 +308,6 @@ async function updateStatusBar(): Promise<void> {
   const gamePathValid = await statusBarGamePath();
   const modsEnabled = await statusBarModsEnabled();
 
-  const messageLog = document.createElement("p") as HTMLParagraphElement;
-  messageLog.hidden = true;
-  messageLog.id = "message-log";
-
   statusBar.replaceChildren(gamePathValid, modsEnabled, messageLog);
 }
 
@@ -315,4 +320,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupSettingsMenu();
   setupSearchMenu();
   updateStatusBar();
+
+  updateMessageLog("Welcome to Citadel Modmanager :)", "success");
 });
