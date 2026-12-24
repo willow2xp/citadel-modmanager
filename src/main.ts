@@ -116,7 +116,7 @@ async function toggleMods(): Promise<void> {
   // button is on
   if (enabled) {
     const res = await invoke<boolean>("try_enable_mods", {
-      path: "fake",
+      path: await store.get<string>("gamePath"),
     });
     await store.set("modsEnabled", res);
 
