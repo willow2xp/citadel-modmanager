@@ -49,4 +49,4 @@ curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
 sudo dnf install node
 ```
 
-See Tauri docs for distro specific commands.
+See [Tauri docs](https://v2.tauri.app/start/prerequisites/) for distro specific commands.
