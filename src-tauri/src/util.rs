@@ -126,36 +126,3 @@ pub fn try_enable_mods(path: &str) -> bool {
 pub fn try_disable_mods(path: &str) -> bool {
     disable_mods(path).is_ok()
 }
-
-// #[tauri::command]
-// pub fn is_first_run() -> bool {
-//     let mut first_run_count: usize = 0;
-
-//     const PROJ_DIRS: [&str; 2] = [
-//         "$HOME/.local/share/citadel_modmanager",
-//         "$HOME/.config/citadel_modmanager",
-//     ];
-
-//     for path in PROJ_DIRS {
-//         let check_me = match expand_home(path) {
-//             Some(s) => &s.clone(),
-//             None => path,
-//         };
-
-//         // inc num of matches
-//         match fs::exists(&check_me) {
-//             Ok(b) => {
-//                 if b {
-//                     first_run_count += 1
-//                 }
-//             }
-//             Err(_) => {}
-//         };
-//     }
-
-//     // check matches
-//     if first_run_count == PROJ_DIRS.len() {
-//         return false;
-//     }
-//     true
-// }
