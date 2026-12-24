@@ -110,6 +110,7 @@ async function setupFirstRun(): Promise<void> {
   firstRunModal.showModal();
 }
 
+// toggle mods on and off in the game folder
 async function toggleMods(): Promise<void> {
   const enabled = toggleModsBtn.checked;
 
