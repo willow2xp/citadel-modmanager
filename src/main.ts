@@ -305,11 +305,16 @@ function setupSearchMenu(state: AppState): void {
 
   const nextPageButton = getElement("next-page-button") as HTMLButtonElement;
   const prevPageButton = getElement("prev-page-button") as HTMLButtonElement;
+  const modCardView = getElement("mod-card-view") as HTMLElement;
   nextPageButton.addEventListener("click", () => {
     if (state.modsViewLastPage) return;
 
     // disable button
     nextPageButton.disabled = true;
+
+    // scroll to the top
+    modCardView.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+
     state.modsViewPageCounter += 1;
     showSearchResults(state);
 
@@ -322,10 +327,16 @@ function setupSearchMenu(state: AppState): void {
   prevPageButton.addEventListener("click", () => {
     if (state.modsViewPageCounter <= 1) return;
 
+    // disable button
     prevPageButton.disabled = true;
+
+    // scroll to the top
+    modCardView.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+
     state.modsViewPageCounter -= 1;
     showSearchResults(state);
 
+    // wait 1 second to re-enable
     setTimeout(() => {
       prevPageButton.disabled = false;
     }, 500);

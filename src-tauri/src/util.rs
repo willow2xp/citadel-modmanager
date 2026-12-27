@@ -151,17 +151,9 @@ pub fn try_disable_mods(path: &str) -> bool {
 // converts the raw json value from a search, into data we actually care about and puts them into a vec
 #[tauri::command]
 pub fn convert_json_to_vec(data: Value) -> Vec<(String, String, String, String, String)> {
-    println!(
-        "metadata _nPerpage: {}, records returned: {}",
-        data["_aMetadata"]["_nPerpage"],
-        data["_aRecords"].as_array().map_or(0, |a| a.len()),
-    );
     let mut ret_vec = Vec::new();
-    let mut tmp = 0;
     if let Some(items) = &data["_aRecords"].as_array() {
         for item in items.iter() {
-            println!("{tmp}");
-            tmp += 1;
             let mod_name = format!("{}", item["_sName"].to_string().trim_matches('"'));
             let mod_date_added = format!("{}", item["_tsDateAdded"].to_string().trim_matches('"'));
             let mod_views = format!("{}", item["_nViewCount"].to_string().trim_matches('"'));
