@@ -1,4 +1,5 @@
 use homedir::my_home;
+use serde_json::Value;
 use std::fs;
 use std::io;
 
@@ -125,4 +126,64 @@ pub fn try_enable_mods(path: &str) -> bool {
 #[tauri::command]
 pub fn try_disable_mods(path: &str) -> bool {
     disable_mods(path).is_ok()
+}
+
+// pub fn print_downloads_in_mod(data: &Value) {
+//     let Some(objs) = data[0].as_object() else {
+//         return;
+//     };
+//
+//     for (index, (_, obj)) in objs.iter().enumerate() {
+//         let name = obj["_sFile"].as_str().unwrap_or("?");
+//         let downloads = obj["_nDownloadCount"].as_u64().unwrap_or(0);
+//         let url = obj["_sDownloadUrl"].as_str().unwrap_or("?");
+//
+//         println!(
+//             "[{}]: {} - {} - {}",
+//             index,
+//             name,
+//             url,
+//             format_args!("{} Downloads", downloads)
+//         );
+//     }
+// }
+
+// converts the raw json value from a search, into data we actually care about and puts them into a vec
+#[tauri::command]
+pub fn convert_json_to_vec(data: Value) -> Vec<(String, String, String, String, String)> {
+    println!(
+        "metadata _nPerpage: {}, records returned: {}",
+        data["_aMetadata"]["_nPerpage"],
+        data["_aRecords"].as_array().map_or(0, |a| a.len()),
+    );
+    let mut ret_vec = Vec::new();
+    let mut tmp = 0;
+    if let Some(items) = &data["_aRecords"].as_array() {
+        for item in items.iter() {
+            println!("{tmp}");
+            tmp += 1;
+            let mod_name = format!("{}", item["_sName"].to_string().trim_matches('"'));
+            let mod_date_added = format!("{}", item["_tsDateAdded"].to_string().trim_matches('"'));
+            let mod_views = format!("{}", item["_nViewCount"].to_string().trim_matches('"'));
+            let mod_url = format!("{}", item["_sProfileUrl"].to_string().trim_matches('"'));
+            let mod_image_url: String = format!(
+                "{}/{}",
+                item["_aPreviewMedia"]["_aImages"][0]["_sBaseUrl"]
+                    .to_string()
+                    .trim_matches('"'),
+                item["_aPreviewMedia"]["_aImages"][0]["_sFile"]
+                    .to_string()
+                    .trim_matches('"')
+            );
+            ret_vec.push((
+                mod_name.to_string(),
+                mod_date_added,
+                mod_views,
+                mod_url,
+                mod_image_url,
+            ));
+        }
+    }
+
+    ret_vec
 }

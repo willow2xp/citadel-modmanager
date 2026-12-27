@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { LazyStore } from "@tauri-apps/plugin-store";
+import { openUrl } from "@tauri-apps/plugin-opener";
 
 // helper functions i found online for typescript, idk if its good practice
 function getElement<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -13,10 +14,18 @@ function cloneTemplate(id: string): HTMLElement {
   return template.content.firstElementChild!.cloneNode(true) as HTMLElement;
 }
 
-// global variables
+// app state
+type AppState = {
+  modsViewPageCounter: number;
+  modsViewLastPage: boolean;
+  modsViewLastSearch: String;
+};
+
+// just using global variables for the elements, it's easier and saves a lot of re-typing things
 const store = new LazyStore("settings.json");
 const firstRunModal = getElement<HTMLDialogElement>("first-run-modal");
 const searchView = getElement("search-view");
+const searchInput = getElement<HTMLInputElement>("search-input");
 const settingsView = getElement("settings-view");
 const sidebar = getElement("sidebar");
 const themeChoice = getElement<HTMLInputElement>("toggle-theme");
@@ -191,32 +200,135 @@ async function setupSettingsMenu(): Promise<void> {
   });
 }
 
-// TODO use actual mods not cats
-function tempFillCards(): void {
+async function showSearchResults(state: AppState): Promise<void> {
+  // this caches results in sessionStorage so we don't needlessly request gamebanana
+  let arr: String[] = [];
+  const cache_results = sessionStorage.getItem(
+    `${state.modsViewLastSearch}+${state.modsViewPageCounter}`,
+  );
+  if (cache_results) {
+    arr = JSON.parse(cache_results);
+  } else {
+    // fetch gamebanana for the query and the page
+    const res = await invoke("search_gamebanana_mods", {
+      query: state.modsViewLastSearch,
+      npage: state.modsViewPageCounter.toString(),
+    });
+    arr = await invoke<String[]>("convert_json_to_vec", {
+      data: res,
+    });
+
+    // store the result in local storage
+    sessionStorage.setItem(
+      `${state.modsViewLastSearch}+${state.modsViewPageCounter}`,
+      JSON.stringify(arr),
+    );
+  }
+
+  // return if 0 items, no need
+  if (arr.length <= 0) {
+    state.modsViewLastPage = true;
+    return;
+  }
+
+  state.modsViewLastPage = false;
   const modCardView = getElement("mod-card-view");
+  modCardView.replaceChildren();
 
-  for (let i = 0; i < 100; i++) {
+  // setup listener for the card
+  modCardView.addEventListener("click", (e) => {
+    const link = (e.target as HTMLElement).closest("a");
+    if (!link) return;
+
+    e.preventDefault();
+    openUrl(link.href);
+  });
+
+  // display the cards
+  for (let i = 0; i < arr.length; i++) {
+    // div and element
     const element = cloneTemplate("mod-card-template");
+    const div = element.querySelector("div")!;
 
-    element.querySelector("img")!.src =
-      "https://media.istockphoto.com/id/2226755176/photo/black-cat-chilling-on-a-gray-sofa-and-looking-curious-at-camera-horizontal-image-with.jpg?s=612x612&w=0&k=20&c=LUgHU2w4uyhCcZSZnS5l0oPWUj26oP8iKf5ANhK6nZo=";
-    element.querySelector("h3")!.textContent = `Cat mod #${i}`;
-    element.querySelector("p")!.textContent =
-      `This is cat mod #${i}, a great mod for cats and stuff.`;
+    // create elements
+    const dateAdded = document.createElement("p") as HTMLParagraphElement;
+    const views = document.createElement("p") as HTMLParagraphElement;
+    const url = document.createElement("a");
+    const date = new Date(Number(arr[i][1]) * 1000);
 
+    // title
+    element.querySelector("h3")!.textContent = arr[i][0];
+
+    // date
+    dateAdded.textContent = date.toLocaleDateString("en-US");
+
+    // views
+    views.textContent = "Views: " + arr[i][2];
+
+    // url
+    url.textContent = "View on gamebanana";
+    url.title = arr[i][3];
+    url.href = arr[i][3];
+
+    // img
+    element.querySelector("img")!.src = arr[i][4];
+
+    // append
+    div.append(views, dateAdded, url);
+    element.append(div);
     modCardView.append(element);
   }
 }
 
 // setup the search menu
-function setupSearchMenu(): void {
+function setupSearchMenu(state: AppState): void {
   getElement("search-mods").addEventListener("click", () => {
     showPage(searchView);
   });
 
-  getElement("search-form").addEventListener("submit", (e) => {
+  const searchForm = getElement("search-form") as HTMLFormElement;
+  searchForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    tempFillCards();
+
+    // disable the button for the form
+    const btn = searchForm.querySelector("button") as HTMLButtonElement;
+    btn.disabled = true;
+
+    state.modsViewLastSearch = searchInput.value;
+    state.modsViewPageCounter = 1;
+    showSearchResults(state);
+
+    setTimeout(() => {
+      btn.disabled = false;
+    }, 500);
+  });
+
+  const nextPageButton = getElement("next-page-button") as HTMLButtonElement;
+  const prevPageButton = getElement("prev-page-button") as HTMLButtonElement;
+  nextPageButton.addEventListener("click", () => {
+    if (state.modsViewLastPage) return;
+
+    // disable button
+    nextPageButton.disabled = true;
+    state.modsViewPageCounter += 1;
+    showSearchResults(state);
+
+    // wait 1 second to re-enable
+    setTimeout(() => {
+      nextPageButton.disabled = false;
+    }, 500);
+  });
+
+  prevPageButton.addEventListener("click", () => {
+    if (state.modsViewPageCounter <= 1) return;
+
+    prevPageButton.disabled = true;
+    state.modsViewPageCounter -= 1;
+    showSearchResults(state);
+
+    setTimeout(() => {
+      prevPageButton.disabled = false;
+    }, 500);
   });
 }
 
@@ -329,12 +441,18 @@ async function updateStatusBar(): Promise<void> {
 
 // on page load
 document.addEventListener("DOMContentLoaded", async () => {
+  const state: AppState = {
+    modsViewLastPage: true,
+    modsViewPageCounter: 1,
+    modsViewLastSearch: "",
+  };
+
   setTheme((await store.get("theme")) ?? "light");
   showPage(searchView);
 
   setupFirstRun();
   setupSettingsMenu();
-  setupSearchMenu();
+  setupSearchMenu(state);
   updateStatusBar();
 
   updateMessageLog("Welcome to Citadel Modmanager :)", "success");
