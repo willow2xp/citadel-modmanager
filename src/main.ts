@@ -226,22 +226,24 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
 async function showSearchResults(state: AppState): Promise<void> {
   console.log(state.modsViewHideNsfw);
   // this caches results in sessionStorage so we don't needlessly request gamebanana
-  let arr: String[] = [];
+  let arr: String[][] = [];
+  let hasNext: boolean = true;
+
   const cache_results = sessionStorage.getItem(
     `${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`,
   );
   if (cache_results) {
     arr = JSON.parse(cache_results);
   } else {
-    // fetch gamebanana for the query and the page
-    const res = await invoke("search_gamebanana_mods", {
-      query: state.modsViewLastSearch,
-      npage: state.modsViewPageCounter.toString(),
-    });
-    arr = await invoke<String[]>("convert_json_to_vec", {
-      data: res,
-      hideNsfw: state.modsViewHideNsfw,
-    });
+    [arr, hasNext] = await invoke<[String[][], boolean]>(
+      "search_gamebanana_page",
+      {
+        query: state.modsViewLastSearch,
+        page: state.modsViewPageCounter,
+        hideNsfw: state.modsViewHideNsfw,
+        nperpage: 24,
+      },
+    );
 
     // store the result in local storage
     sessionStorage.setItem(
@@ -250,8 +252,9 @@ async function showSearchResults(state: AppState): Promise<void> {
     );
   }
 
+  console.log(arr);
   // return if 0 items, no need
-  if (arr.length <= 0) {
+  if (!hasNext) {
     state.modsViewLastPage = true;
     return;
   }
@@ -282,7 +285,7 @@ async function showSearchResults(state: AppState): Promise<void> {
     const date = new Date(Number(arr[i][1]) * 1000);
 
     // title
-    element.querySelector("h3")!.textContent = arr[i][0];
+    element.querySelector("h3")!.textContent = arr[i][0] as string;
 
     // date
     dateAdded.textContent = date.toLocaleDateString("en-US");
@@ -292,11 +295,11 @@ async function showSearchResults(state: AppState): Promise<void> {
 
     // url
     url.textContent = "View on gamebanana";
-    url.title = arr[i][3];
-    url.href = arr[i][3];
+    url.title = arr[i][3] as string;
+    url.href = arr[i][3] as string;
 
     // img
-    element.querySelector("img")!.src = arr[i][4];
+    element.querySelector("img")!.src = arr[i][4] as string;
 
     // append
     div.append(views, dateAdded, url);
@@ -332,7 +335,10 @@ function setupSearchMenu(state: AppState): void {
   const prevPageButton = getElement("prev-page-button") as HTMLButtonElement;
   const modCardView = getElement("mod-card-view") as HTMLElement;
   nextPageButton.addEventListener("click", () => {
-    if (state.modsViewLastPage) return;
+    if (state.modsViewLastPage) {
+      updateMessageLog("Already on last page", "warning");
+      return;
+    }
 
     // disable button
     nextPageButton.disabled = true;
@@ -346,11 +352,14 @@ function setupSearchMenu(state: AppState): void {
     // wait 1 second to re-enable
     setTimeout(() => {
       nextPageButton.disabled = false;
-    }, 500);
+    }, 100);
   });
 
   prevPageButton.addEventListener("click", () => {
-    if (state.modsViewPageCounter <= 1) return;
+    if (state.modsViewPageCounter <= 1) {
+      updateMessageLog("Already on first page", "warning");
+      return;
+    }
 
     // disable button
     prevPageButton.disabled = true;
@@ -364,7 +373,7 @@ function setupSearchMenu(state: AppState): void {
     // wait 1 second to re-enable
     setTimeout(() => {
       prevPageButton.disabled = false;
-    }, 500);
+    }, 100);
   });
 }
 

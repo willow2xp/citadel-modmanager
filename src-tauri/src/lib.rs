@@ -3,8 +3,8 @@ mod network;
 mod util;
 
 use crate::filesystem::check_valid_deadlock_game_path;
-use crate::network::search_gamebanana_mods;
-use crate::util::{check_mods_enabled, convert_json_to_vec, try_disable_mods, try_enable_mods};
+use crate::network::search_gamebanana_page;
+use crate::util::{check_mods_enabled, try_disable_mods, try_enable_mods};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -18,8 +18,7 @@ pub fn run() {
             check_mods_enabled,
             try_disable_mods,
             try_enable_mods,
-            search_gamebanana_mods,
-            convert_json_to_vec
+            search_gamebanana_page,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
