@@ -148,7 +148,7 @@ async function toggleMods(): Promise<void> {
       updateMessageLog("Failed to enable mods", "error");
     }
   } else {
-    const res = invoke<boolean>("try_disable_mods", {
+    const res = await invoke<boolean>("try_disable_mods", {
       path: await store.get<string>("gamePath"),
     });
     await store.set("modsEnabled", res);
@@ -224,55 +224,42 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
 }
 
 async function showSearchResults(state: AppState): Promise<void> {
-  console.log(state.modsViewHideNsfw);
   // this caches results in sessionStorage so we don't needlessly request gamebanana
-  let arr: String[][] = [];
-  let hasNext: boolean = true;
+  type SearchResult = [String[][], boolean];
+  let key = `search:${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`;
 
-  const cache_results = sessionStorage.getItem(
-    `${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`,
-  );
-  if (cache_results) {
-    arr = JSON.parse(cache_results);
-  } else {
-    [arr, hasNext] = await invoke<[String[][], boolean]>(
-      "search_gamebanana_page",
-      {
-        query: state.modsViewLastSearch,
-        page: state.modsViewPageCounter,
-        hideNsfw: state.modsViewHideNsfw,
-        nperpage: 24,
-      },
-    );
+  state.modsViewLastPage = true;
 
-    // store the result in local storage
-    sessionStorage.setItem(
-      `${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`,
-      JSON.stringify(arr),
-    );
+  const cached = sessionStorage.getItem(key);
+  let result: SearchResult | null = cached ? JSON.parse(cached) : null;
+
+  if (!result) {
+    result = await invoke<SearchResult>("search_gamebanana_page", {
+      query: state.modsViewLastSearch,
+      page: state.modsViewPageCounter,
+      hideNsfw: state.modsViewHideNsfw,
+      nperpage: 24,
+    }).catch(() => null);
   }
 
-  console.log(arr);
-  // return if 0 items, no need
-  if (!hasNext) {
-    state.modsViewLastPage = true;
+  if (!result) {
+    updateMessageLog(
+      `No results found for: ${state.modsViewLastSearch}`,
+      "error",
+    );
     return;
   }
 
-  state.modsViewLastPage = false;
+  sessionStorage.setItem(key, JSON.stringify(result));
+
+  const [mods, hasNext] = result;
+  state.modsViewLastPage = !hasNext;
+  renderModCards(mods);
+}
+
+function renderModCards(arr: String[][]): void {
   const modCardView = getElement("mod-card-view");
   modCardView.replaceChildren();
-
-  // setup listener for the card
-  modCardView.addEventListener("click", (e) => {
-    const link = (e.target as HTMLElement).closest("a");
-    if (!link) return;
-
-    e.preventDefault();
-    openUrl(link.href);
-  });
-
-  // display the cards
   for (let i = 0; i < arr.length; i++) {
     // div and element
     const element = cloneTemplate("mod-card-template");
@@ -308,6 +295,24 @@ async function showSearchResults(state: AppState): Promise<void> {
   }
 }
 
+function modsViewChangePage(state: AppState, step: number) {
+  // if positive step
+  if (step > 0 && state.modsViewLastPage) {
+    updateMessageLog("Already on last page", "warning");
+    return;
+  }
+
+  // if negative step
+  if (step < 0 && state.modsViewPageCounter <= 1) {
+    updateMessageLog("Already on first page", "warning");
+    return;
+  }
+
+  state.modsViewPageCounter += step;
+  getElement("mod-card-view").scrollTo({ top: 0, left: 0, behavior: "smooth" });
+  showSearchResults(state);
+}
+
 // setup the search menu
 function setupSearchMenu(state: AppState): void {
   getElement("search-mods").addEventListener("click", () => {
@@ -335,45 +340,30 @@ function setupSearchMenu(state: AppState): void {
   const prevPageButton = getElement("prev-page-button") as HTMLButtonElement;
   const modCardView = getElement("mod-card-view") as HTMLElement;
   nextPageButton.addEventListener("click", () => {
-    if (state.modsViewLastPage) {
-      updateMessageLog("Already on last page", "warning");
-      return;
-    }
-
-    // disable button
-    nextPageButton.disabled = true;
-
-    // scroll to the top
-    modCardView.scrollTo({ top: 0, left: 0, behavior: "smooth" });
-
-    state.modsViewPageCounter += 1;
-    showSearchResults(state);
-
-    // wait 1 second to re-enable
-    setTimeout(() => {
-      nextPageButton.disabled = false;
-    }, 100);
+    modsViewChangePage(state, 1);
   });
 
   prevPageButton.addEventListener("click", () => {
-    if (state.modsViewPageCounter <= 1) {
-      updateMessageLog("Already on first page", "warning");
+    modsViewChangePage(state, -1);
+  });
+
+  modCardView.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement;
+    const link = target?.closest("a");
+
+    if (link) {
+      e.preventDefault();
+      openUrl(link.href);
       return;
     }
 
-    // disable button
-    prevPageButton.disabled = true;
+    const card = target.closest(".mod-card");
+    if (!card) return;
 
-    // scroll to the top
-    modCardView.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+    const h3 = card.querySelector("h3");
+    if (!h3) return;
 
-    state.modsViewPageCounter -= 1;
-    showSearchResults(state);
-
-    // wait 1 second to re-enable
-    setTimeout(() => {
-      prevPageButton.disabled = false;
-    }, 100);
+    updateMessageLog("Downloading mod: " + h3?.textContent, "success");
   });
 }
 
