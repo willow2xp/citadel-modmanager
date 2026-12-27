@@ -19,6 +19,7 @@ type AppState = {
   modsViewPageCounter: number;
   modsViewLastPage: boolean;
   modsViewLastSearch: String;
+  modsViewHideNsfw: boolean;
 };
 
 // just using global variables for the elements, it's easier and saves a lot of re-typing things
@@ -31,6 +32,7 @@ const sidebar = getElement("sidebar");
 const themeChoice = getElement<HTMLInputElement>("toggle-theme");
 const statusBar = getElement("status-bar");
 const toggleModsBtn = getElement<HTMLInputElement>("toggle-mods");
+const hideNsfwBtn = getElement<HTMLInputElement>("toggle-nsfw");
 const messageLog = document.createElement("p") as HTMLParagraphElement;
 messageLog.id = "message-log";
 messageLog.classList.add("status-bar-item");
@@ -38,6 +40,14 @@ messageLog.classList.add("status-bar-item");
 function updateMessageLog(msg: string, logLevel: string): void {
   messageLog.textContent = msg;
   messageLog.dataset.status = logLevel;
+}
+
+async function toggleNsfw(hide: boolean, state: AppState): Promise<void> {
+  hideNsfwBtn.checked = hide;
+  await store.set("hideNsfw", hide);
+  state.modsViewHideNsfw = hide;
+  updateStatusBar();
+  showSearchResults(state);
 }
 
 // set the theme in localstorage and document
@@ -111,8 +121,11 @@ function createPathInput(placeholder: string, id: string): HTMLElement {
 }
 
 // check if this is the first run, if it is we set the game path and create the app dirs
-async function setupFirstRun(): Promise<void> {
+async function setupFirstRun(state: AppState): Promise<void> {
   if (await store.get("gamePath")) return;
+
+  // default hide NSFW
+  toggleNsfw(true, state);
 
   const pathInput = createPathInput("Deadlock game path", "first-run-input");
   getElement("first-run-path-input").append(pathInput);
@@ -149,11 +162,14 @@ async function toggleMods(): Promise<void> {
 }
 
 // setup settings menu
-async function setupSettingsMenu(): Promise<void> {
+async function setupSettingsMenu(state: AppState): Promise<void> {
   // mods enabled
-  if ((await store.get("modsEnabled")) as boolean) {
-    toggleModsBtn.checked = true;
-  }
+
+  toggleModsBtn.checked = (await store.get("modsEnabled")) as boolean;
+  // console.log(toggleModsBtn.checked);
+  // if ((await store.get("modsEnabled")) as boolean) {
+  //   toggleModsBtn.checked = true;
+  // }
 
   toggleModsBtn.addEventListener("change", async () => {
     const wanted = toggleModsBtn.checked;
@@ -187,6 +203,13 @@ async function setupSettingsMenu(): Promise<void> {
     }
   });
 
+  // NSFW
+  hideNsfwBtn.checked = (await store.get("hideNsfw")) as boolean;
+
+  hideNsfwBtn.addEventListener("change", async () => {
+    toggleNsfw(hideNsfwBtn.checked, state);
+  });
+
   // game path selecter
   const pathInput = createPathInput(
     "Deadlock game path",
@@ -201,10 +224,11 @@ async function setupSettingsMenu(): Promise<void> {
 }
 
 async function showSearchResults(state: AppState): Promise<void> {
+  console.log(state.modsViewHideNsfw);
   // this caches results in sessionStorage so we don't needlessly request gamebanana
   let arr: String[] = [];
   const cache_results = sessionStorage.getItem(
-    `${state.modsViewLastSearch}+${state.modsViewPageCounter}`,
+    `${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`,
   );
   if (cache_results) {
     arr = JSON.parse(cache_results);
@@ -216,11 +240,12 @@ async function showSearchResults(state: AppState): Promise<void> {
     });
     arr = await invoke<String[]>("convert_json_to_vec", {
       data: res,
+      hideNsfw: state.modsViewHideNsfw,
     });
 
     // store the result in local storage
     sessionStorage.setItem(
-      `${state.modsViewLastSearch}+${state.modsViewPageCounter}`,
+      `${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`,
       JSON.stringify(arr),
     );
   }
@@ -413,6 +438,19 @@ async function statusBarGamePath(): Promise<HTMLElement> {
   );
 }
 
+async function statusBarNsfwHidden(): Promise<HTMLElement> {
+  return createStatusBarItem(
+    "status-bar-nsfw-hidden",
+    "status-bar-item",
+    (await store.get("hideNsfw")) as boolean,
+    false,
+    "NSFW is not hidden",
+    "NSFW is hidden",
+    "",
+    true,
+  );
+}
+
 async function statusBarModsEnabled(): Promise<HTMLElement> {
   if (!(await store.get("validGamePath")) as boolean) {
     return createStatusBarItem(
@@ -431,6 +469,7 @@ async function statusBarModsEnabled(): Promise<HTMLElement> {
     path: (await store.get("gamePath")) as string,
   });
 
+  await store.set("modsEnabled", exists);
   return createStatusBarItem(
     "status-bar-mods-enabled",
     "status-bar-item",
@@ -446,8 +485,9 @@ async function statusBarModsEnabled(): Promise<HTMLElement> {
 async function updateStatusBar(): Promise<void> {
   const gamePathValid = await statusBarGamePath();
   const modsEnabled = await statusBarModsEnabled();
+  const nsfwHidden = await statusBarNsfwHidden();
 
-  statusBar.replaceChildren(gamePathValid, modsEnabled, messageLog);
+  statusBar.replaceChildren(gamePathValid, modsEnabled, nsfwHidden, messageLog);
 }
 
 // on page load
@@ -456,13 +496,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     modsViewLastPage: true,
     modsViewPageCounter: 1,
     modsViewLastSearch: "",
+    modsViewHideNsfw: true,
   };
 
+  toggleNsfw((await store.get("hideNsfw")) ?? true, state);
   setTheme((await store.get("theme")) ?? "light");
   showPage(searchView);
 
-  setupFirstRun();
-  setupSettingsMenu();
+  setupFirstRun(state);
+  setupSettingsMenu(state);
   setupSearchMenu(state);
   updateStatusBar();
 

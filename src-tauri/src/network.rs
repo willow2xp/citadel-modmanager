@@ -20,7 +20,7 @@ pub async fn search_gamebanana_mods(query: &str, npage: &str) -> Result<Value, S
         ("_sModelName", "Mod"),
         ("_idGameRow", DEADLOCK_GAME_ID),
         ("_nPage", npage),
-        ("_nPerpage", "24"),
+        ("_nPerpage", "50"),
         ("_csvFields", "name"),
     ];
 
