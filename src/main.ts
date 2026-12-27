@@ -216,10 +216,12 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
     toggleNsfw(hideNsfwBtn.checked, state, true);
   });
 
+  // Clear cache
   clearCacheBtn.addEventListener("click", () => {
     localStorage.clear();
     updateMessageLog("Cleared cache.", "success");
   });
+
   // game path selecter
   const pathInput = createPathInput(
     "Deadlock game path",
