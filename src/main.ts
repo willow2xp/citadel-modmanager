@@ -42,12 +42,16 @@ function updateMessageLog(msg: string, logLevel: string): void {
   messageLog.dataset.status = logLevel;
 }
 
-async function toggleNsfw(hide: boolean, state: AppState): Promise<void> {
+async function toggleNsfw(
+  hide: boolean,
+  state: AppState,
+  update: boolean,
+): Promise<void> {
   hideNsfwBtn.checked = hide;
   await store.set("hideNsfw", hide);
   state.modsViewHideNsfw = hide;
   updateStatusBar();
-  showSearchResults(state);
+  if (update) showSearchResults(state);
 }
 
 // set the theme in localstorage and document
@@ -125,7 +129,7 @@ async function setupFirstRun(state: AppState): Promise<void> {
   if (await store.get("gamePath")) return;
 
   // default hide NSFW
-  toggleNsfw(true, state);
+  toggleNsfw(true, state, false);
 
   const pathInput = createPathInput("Deadlock game path", "first-run-input");
   getElement("first-run-path-input").append(pathInput);
@@ -207,7 +211,7 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
   hideNsfwBtn.checked = (await store.get("hideNsfw")) as boolean;
 
   hideNsfwBtn.addEventListener("change", async () => {
-    toggleNsfw(hideNsfwBtn.checked, state);
+    toggleNsfw(hideNsfwBtn.checked, state, true);
   });
 
   // game path selecter
@@ -224,15 +228,16 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
 }
 
 async function showSearchResults(state: AppState): Promise<void> {
-  // this caches results in sessionStorage so we don't needlessly request gamebanana
   type SearchResult = [String[][], boolean];
   let key = `search:${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`;
 
   state.modsViewLastPage = true;
 
+  // read the cache with our key
   const cached = sessionStorage.getItem(key);
   let result: SearchResult | null = cached ? JSON.parse(cached) : null;
 
+  // if no cache, result is a new search
   if (!result) {
     result = await invoke<SearchResult>("search_gamebanana_page", {
       query: state.modsViewLastSearch,
@@ -242,14 +247,19 @@ async function showSearchResults(state: AppState): Promise<void> {
     }).catch(() => null);
   }
 
-  if (!result) {
+  console.log(result);
+  console.log(1);
+  // if result is still empty, we failed to find anything
+  if (!result || result[0].length <= 0) {
     updateMessageLog(
       `No results found for: ${state.modsViewLastSearch}`,
       "error",
     );
     return;
   }
+  console.log(2);
 
+  // this caches results in sessionStorage so we don't needlessly request gamebanana
   sessionStorage.setItem(key, JSON.stringify(result));
 
   const [mods, hasNext] = result;
@@ -498,7 +508,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     modsViewHideNsfw: true,
   };
 
-  toggleNsfw((await store.get("hideNsfw")) ?? true, state);
+  toggleNsfw((await store.get("hideNsfw")) ?? true, state, false);
   setTheme((await store.get("theme")) ?? "light");
   showPage(searchView);
 
