@@ -27,6 +27,19 @@ body {
     background-color: var(--bg);
     font-family: system-ui, sans-serif;
 }
+button,
+label {
+    cursor: pointer;
+}
+
+/*🐸*/
+#settings-view-clear-cache button {
+    background-color: var(--accent);
+    color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 16px;
+    border-radius: 4px;
+}
 
 .no-results {
     display: flex;

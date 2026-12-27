@@ -23,6 +23,7 @@ type AppState = {
 };
 
 // just using global variables for the elements, it's easier and saves a lot of re-typing things
+const CACHE_TLL_MS = 60 * 60 * 1000;
 const store = new LazyStore("settings.json");
 const firstRunModal = getElement<HTMLDialogElement>("first-run-modal");
 const searchView = getElement("search-view");
@@ -33,6 +34,7 @@ const themeChoice = getElement<HTMLInputElement>("toggle-theme");
 const statusBar = getElement("status-bar");
 const toggleModsBtn = getElement<HTMLInputElement>("toggle-mods");
 const hideNsfwBtn = getElement<HTMLInputElement>("toggle-nsfw");
+const clearCacheBtn = getElement<HTMLButtonElement>("clear-cache");
 const messageLog = document.createElement("p") as HTMLParagraphElement;
 messageLog.id = "message-log";
 messageLog.classList.add("status-bar-item");
@@ -214,6 +216,10 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
     toggleNsfw(hideNsfwBtn.checked, state, true);
   });
 
+  clearCacheBtn.addEventListener("click", () => {
+    localStorage.clear();
+    updateMessageLog("Cleared cache.", "success");
+  });
   // game path selecter
   const pathInput = createPathInput(
     "Deadlock game path",
@@ -228,40 +234,48 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
 }
 
 async function showSearchResults(state: AppState): Promise<void> {
+  // localStorage.clear();
   type SearchResult = [String[][], boolean];
-  let key = `search:${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`;
+  type CacheEntry = [number, SearchResult];
+
+  // full key with date
+  const key = `search:${state.modsViewLastSearch}+${state.modsViewPageCounter}+${state.modsViewHideNsfw}`;
 
   state.modsViewLastPage = true;
 
-  // read the cache with our key
-  const cached = sessionStorage.getItem(key);
-  let result: SearchResult | null = cached ? JSON.parse(cached) : null;
+  // read the cache with our key using black magic
+  const cached = localStorage.getItem(key);
+  const entry: CacheEntry | null = cached ? JSON.parse(cached) : null;
+  const isFresh = entry !== null && Date.now() - entry[0] < CACHE_TLL_MS;
+  let result: SearchResult | null = isFresh ? entry[1] : null;
 
   // if no cache, result is a new search
   if (!result) {
+    updateMessageLog("Cache miss!", "warning");
     result = await invoke<SearchResult>("search_gamebanana_page", {
       query: state.modsViewLastSearch,
       page: state.modsViewPageCounter,
       hideNsfw: state.modsViewHideNsfw,
       nperpage: 24,
     }).catch(() => null);
+  } else {
+    updateMessageLog("Cache hit!", "success");
   }
 
-  console.log(result);
-  console.log(1);
+  if (result && result[0].length > 0) {
+    localStorage.setItem(key, JSON.stringify([Date.now(), result]));
+  }
+
   // if result is still empty, we failed to find anything
-  if (!result || result[0].length <= 0) {
+  if (!result || result[0].length === 0) {
     const modCardView = getElement("mod-card-view");
     const noResults = cloneTemplate("no-results-template");
     modCardView.replaceChildren(noResults);
     return;
   }
-  console.log(2);
-
-  // this caches results in sessionStorage so we don't needlessly request gamebanana
-  sessionStorage.setItem(key, JSON.stringify(result));
 
   const [mods, hasNext] = result;
+  console.log(mods);
   state.modsViewLastPage = !hasNext;
   renderModCards(mods);
 }
