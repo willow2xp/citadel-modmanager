@@ -251,10 +251,9 @@ async function showSearchResults(state: AppState): Promise<void> {
   console.log(1);
   // if result is still empty, we failed to find anything
   if (!result || result[0].length <= 0) {
-    updateMessageLog(
-      `No results found for: ${state.modsViewLastSearch}`,
-      "error",
-    );
+    const modCardView = getElement("mod-card-view");
+    const noResults = cloneTemplate("no-results-template");
+    modCardView.replaceChildren(noResults);
     return;
   }
   console.log(2);
