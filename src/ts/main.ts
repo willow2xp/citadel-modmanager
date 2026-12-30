@@ -1,5 +1,5 @@
 import type { AppState } from "./appState";
-import { store } from "./appState";
+import { store, messageLog } from "./appState";
 import { toggleMods } from "./mods";
 import { getElement, toggleNsfw, setTheme, showPage } from "./util";
 import { setupSettingsMenu } from "./settings";
@@ -10,6 +10,8 @@ import { setupFirstRun } from "./firstRun";
 // on page load
 document.addEventListener("DOMContentLoaded", async () => {
   const searchView = getElement("search-view");
+  messageLog.id = "message-log";
+  messageLog.classList.add("status-bar-item");
 
   const state: AppState = {
     modsViewLastPage: true,
