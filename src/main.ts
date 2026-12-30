@@ -139,43 +139,51 @@ async function setupFirstRun(state: AppState): Promise<void> {
 }
 
 // toggle mods on and off in the game folder
-async function toggleMods(): Promise<void> {
-  const enabled = toggleModsBtn.checked;
 
-  // button is on
-  if (enabled) {
+async function toggleMods(enable: boolean, button: boolean): Promise<void> {
+  if (button) {
+    toggleModsBtn.checked = enable;
+    return;
+  }
+
+  if (enable) {
     const res = await invoke<boolean>("try_enable_mods", {
       path: await store.get<string>("gamePath"),
     });
-    await store.set("modsEnabled", res);
 
     if (!res) {
-      toggleModsBtn.checked = false;
-      updateMessageLog("Failed to enable mods", "error");
+      updateMessageLog("Failed to enable mods.", "error");
     }
+
+    await store.set("modsEnabled", true);
+    updateMessageLog("Successfully enabled mods.", "success");
   } else {
     const res = await invoke<boolean>("try_disable_mods", {
       path: await store.get<string>("gamePath"),
     });
-    await store.set("modsEnabled", res);
 
     if (!res) {
-      toggleModsBtn.checked = true;
-      updateMessageLog("Failed to disable mods", "error");
+      updateMessageLog("Failed to disable mods.", "error");
     }
+
+    await store.set("modsEnabled", false);
+    updateMessageLog("Successfully disabled mods.", "success");
   }
+
   updateStatusBar();
 }
 
 // setup settings menu
 async function setupSettingsMenu(state: AppState): Promise<void> {
-  // mods enabled
-
-  toggleModsBtn.checked = (await store.get("modsEnabled")) as boolean;
-  // console.log(toggleModsBtn.checked);
-  // if ((await store.get("modsEnabled")) as boolean) {
-  //   toggleModsBtn.checked = true;
-  // }
+  // check the store for info, then just check the game files to see if mods are enabled.
+  const mods_enabled_store_res = (await store.get("modsEnabled")) as boolean;
+  if (mods_enabled_store_res === undefined) {
+    toggleModsBtn.checked = await invoke<boolean>("check_mods_enabled", {
+      path: (await store.get("gamePath")) as string,
+    });
+  } else {
+    toggleModsBtn.checked = mods_enabled_store_res;
+  }
 
   toggleModsBtn.addEventListener("change", async () => {
     const wanted = toggleModsBtn.checked;
@@ -193,7 +201,7 @@ async function setupSettingsMenu(state: AppState): Promise<void> {
 
     toggleModsBtn.checked = wanted;
     toggleModsBtn.disabled = false;
-    toggleMods();
+    toggleMods(toggleModsBtn.checked, false);
   });
 
   // themes
@@ -523,6 +531,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     modsViewHideNsfw: true,
   };
 
+  toggleMods((await store.get("modsEnabled")) ?? true, true);
   toggleNsfw((await store.get("hideNsfw")) ?? true, state, false);
   setTheme((await store.get("theme")) ?? "light");
   showPage(searchView);
