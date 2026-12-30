@@ -7,8 +7,6 @@ export const store = new LazyStore("settings.json");
 
 // message log
 export const messageLog = document.createElement("p") as HTMLParagraphElement;
-messageLog.id = "message-log";
-messageLog.classList.add(".message-bar-item");
 
 export type AppState = {
   modsViewPageCounter: number;
